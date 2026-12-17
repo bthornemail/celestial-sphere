@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Meridian",
+      "hasCanvas": true,
+      "bodyTextLen": 764,
+      "bodyTextHash": "cc96404e3ce1e0ef03d15cf92df815fc2751a945e8c83d0d263d8109fcb960bd",
+      "bodyTextPrefix": "CELESTIAL LOCK Meridian SCORE 0 SHAKE Park the lens in the lit o",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Meridian",
+      "hasCanvas": true,
+      "bodyTextLen": 204,
+      "bodyTextHash": "1e1c63ec4a3513372974152b6aaa5087452c4260c5e7600e2aa4996378d699b0",
+      "bodyTextPrefix": "CELESTIAL LOCK Meridian SCORE 0 SHAKE LENS 0x00 · HORIZON · ZENI",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}

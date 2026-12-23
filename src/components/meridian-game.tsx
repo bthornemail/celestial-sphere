@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { resumeAudio, setMuted, sfx, unlockAudio } from "@/game/audio";
+import { encodeDominoSnapshot, loadDominoSnapshot, saveDominoSnapshot } from "@/game/domino-save";
 import {
   approachAz,
   drawScene,
@@ -88,6 +89,8 @@ type Sim = {
   shake: boolean;
   reduced: boolean;
   latinStamp: number;
+  wildcardCp: number;
+  wildcardSwapped: boolean;
   dirty: boolean;
 };
 
@@ -149,6 +152,8 @@ function makeSim(): Sim {
     shake: true,
     reduced: false,
     latinStamp: 0,
+    wildcardCp: 0x10137,
+    wildcardSwapped: false,
     dirty: true,
   };
 }
@@ -447,6 +452,39 @@ export function MeridianGame() {
       } else if (e.code === "ArrowDown" || e.code === "KeyS") {
         s.elev = Math.max(0, s.elev - 1) as Elev;
         s.dirty = true;
+      } else if (e.code === "BracketLeft") {
+        s.wildcardCp = s.wildcardCp <= 0x10137 ? 0x1013f : s.wildcardCp - 1;
+        s.dirty = true;
+      } else if (e.code === "BracketRight") {
+        s.wildcardCp = s.wildcardCp >= 0x1013f ? 0x10137 : s.wildcardCp + 1;
+        s.dirty = true;
+      } else if (e.code === "KeyX") {
+        s.wildcardSwapped = !s.wildcardSwapped;
+        s.dirty = true;
+      } else if (e.code === "KeyK") {
+        const snap = encodeDominoSnapshot({
+          tick: s.tick,
+          moon: s.moon,
+          elev: s.elev,
+          meridian: s.meridian,
+          wildcardCp: s.wildcardCp,
+          wildcardSwapped: s.wildcardSwapped,
+        });
+        saveDominoSnapshot(snap);
+        s.lastNote = `${snap.dominoBack} ${snap.dominoTileCp} · ${snap.suitPerm} ${snap.joker} · ${snap.cubeTier}`;
+        s.dirty = true;
+      } else if (e.code === "KeyL") {
+        const snap = loadDominoSnapshot();
+        if (snap) {
+          s.tick = snap.tick;
+          s.moon = snap.moon;
+          s.elev = snap.elev;
+          s.meridian = snap.meridian;
+          s.wildcardCp = snap.wildcardCp;
+          s.wildcardSwapped = snap.wildcardSwapped;
+          s.lastNote = `restored ${snap.dominoBack} ${snap.cubeTier} #${snap.cardIndex12}`;
+          s.dirty = true;
+        }
       }
     };
     const onKeyUp = (e: KeyboardEvent) => simRef.current?.keys.delete(e.code);
@@ -562,6 +600,8 @@ export function MeridianGame() {
               sparks: s.sparks,
               floaters: s.floaters,
               palette,
+              wildcardCp: s.wildcardCp,
+              wildcardSwapped: s.wildcardSwapped,
             },
             { sun: s.sunDisp, earth: s.earthDisp, moon: s.moonDisp },
           );

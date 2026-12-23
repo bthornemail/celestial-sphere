@@ -75,6 +75,8 @@ export type Scene = {
   sparks: Spark[];
   floaters: Floater[];
   palette: Palette;
+  wildcardCp?: number;
+  wildcardSwapped?: boolean;
 };
 
 function rgba(hex: string, a: number): string {
@@ -206,6 +208,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, disp: { s
   ctx.lineTo(0, scene.meridian ? 0 : R);
   ctx.stroke();
 
+  drawCommandPhaseLock(ctx, R, scene);
   drawAnalemma(ctx, R, scene);
 
   drawBody(ctx, R * 0.92, disp.sun, p.brass, "sun", R);
@@ -239,8 +242,73 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, disp: { s
   ctx.restore();
 }
 
+export function aegeanFrameOffset(wildcardCp = 0x10137, swapped = false): {
+  cp: number;
+  digit: number;
+  glyph: string;
+  repunitOffset: number;
+} {
+  const clamped = Math.max(0x10137, Math.min(0x1013f, wildcardCp));
+  const rawDigit = clamped - 0x10137 + 1;
+  const digit = swapped ? 10 - rawDigit : rawDigit;
+  const cp = 0x10137 + (digit - 1);
+  return {
+    cp,
+    digit,
+    glyph: String.fromCodePoint(cp),
+    repunitOffset: digit * 11111,
+  };
+}
+
+function drawCommandPhaseLock(ctx: CanvasRenderingContext2D, R: number, scene: Scene): void {
+  const p = scene.palette;
+  const s = R * 0.28;
+  const loopR = s * 0.42;
+  const cell = (s * 2) / 16;
+
+  ctx.save();
+
+  // 1. Center square of the command-key (⌘) carrying the 16x16 Latin diagonal
+  ctx.strokeStyle = rgba(p.line, 0.55);
+  ctx.lineWidth = 0.6;
+  for (let i = 0; i < 16; i++) {
+    const pos = -s + i * cell;
+    ctx.fillStyle = rgba(p.brass, 0.22);
+    ctx.fillRect(pos, pos, cell, cell);
+  }
+  ctx.strokeStyle = rgba(p.brass, 0.65);
+  ctx.lineWidth = 1.25;
+  ctx.strokeRect(-s, -s, s * 2, s * 2);
+
+  // 2. Four corner loops of ⌘ anchored at (±s, ±s) along NW / NE / SE / SW
+  const corners: [number, number][] = [
+    [-s, -s],
+    [s, -s],
+    [s, s],
+    [-s, s],
+  ];
+  for (const [lx, ly] of corners) {
+    ctx.beginPath();
+    ctx.arc(lx, ly, loopR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 3. Hemisphere phase-lock arc (zenith = upper half, nadir = lower half)
+  const startA = scene.meridian ? Math.PI : 0;
+  const endA = scene.meridian ? Math.PI * 2 : Math.PI;
+  ctx.beginPath();
+  ctx.strokeStyle = rgba(p.brass, 0.9);
+  ctx.lineWidth = 2.5;
+  ctx.arc(0, 0, R * 0.99, startA, endA);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 function drawAnalemma(ctx: CanvasRenderingContext2D, R: number, scene: Scene): void {
   const p = scene.palette;
+  const off = aegeanFrameOffset(scene.wildcardCp, scene.wildcardSwapped);
+
   ctx.beginPath();
   for (let i = 0; i <= 96; i++) {
     const th = (i / 96) * Math.PI * 2;
@@ -253,13 +321,20 @@ function drawAnalemma(ctx: CanvasRenderingContext2D, R: number, scene: Scene): v
   ctx.lineWidth = 1.25;
   ctx.stroke();
 
-  const th = ((scene.tick % 68) / 68) * Math.PI * 2;
+  const phaseTick = (scene.tick + off.repunitOffset) % 68;
+  const th = (phaseTick / 68) * Math.PI * 2;
   const bx = Math.sin(th) * Math.cos(th) * R * 0.22;
   const by = Math.cos(th) * R * 0.32;
   ctx.fillStyle = p.eclipse;
   ctx.beginPath();
   ctx.arc(bx, by, 3, 0, Math.PI * 2);
   ctx.fill();
+
+  ctx.fillStyle = rgba(p.fg, 0.8);
+  ctx.font = `${Math.max(11, R * 0.075)}px "IBM Plex Mono", ui-monospace, monospace`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`${off.glyph} +${off.repunitOffset}`, bx + 7, by);
 }
 
 function drawBody(
